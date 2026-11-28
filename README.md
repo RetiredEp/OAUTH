@@ -1,113 +1,40 @@
+# Passport authentication demo
 
+An Express and PostgreSQL application with two ways to reach a protected EJS page: register a local email and password, or sign in with Google. Passport maintains the login session. Local registration hashes passwords with bcrypt using 10 salt rounds.
 
-# User Authentication with OAuth
+## Configure the application
 
-This project is a user authentication application built with Node.js. It implements user verification using Passport.js with Google OAuth and local strategy. User passwords are securely hashed using bcrypt, and important details are stored in environment variables for security.
+Install Node.js, npm and PostgreSQL. Create a local database and a table compatible with the queries in [index.js](index.js):
 
-## Table of Contents
+```sql
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  password TEXT NOT NULL
+);
+```
 
-- [Features](#features)
-- [Technologies Used](#technologies-used)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Routes](#routes)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
+Create a private root `.env` with these settings:
 
-## Features
+| Variable | Value to supply |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL URL for the development database |
+| `SESSION_SECRET` | Fresh random secret for signing session cookies |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Credentials for your Google OAuth web application |
+| `GOOGLE_CALLBACK_URL` | For local use, register `http://localhost:3000/auth/google/gradit` with Google and set the same value here |
+| `PORT` | Optional, defaults to 3000 |
 
-- User registration and login with local strategy
-- Google OAuth authentication
-- Secure password storage with bcrypt
-- Environment variables for sensitive information
-- Basic session management with express-session
+The Google strategy is registered at startup, so provide its configuration even when testing local login.
 
-## Technologies Used
+```sh
+npm ci
+node index.js
+```
 
-- Node.js
-- Express.js
-- Passport.js
-  - Google OAuth strategy
-  - Local strategy
-- Bcrypt for password hashing
-- PostgreSQL for database
-- dotenv for environment variable management
+## Try each flow
 
-## Getting Started
+Open `http://localhost:3000/register` to create a local account, then visit `/batman`. An unauthenticated browser visiting that page should redirect to `/login`. For Google, begin at `/auth/google`; the callback looks up or creates the user's email record before redirecting to the protected page. The [views](views) hold the forms, shared partials and protected content.
 
-To get started with this project, follow these steps:
+## Before hosting
 
-1. **Clone the repository**:
-
-   ```bash
-   git clone https://github.com/yourusername/your-oauth-project.git
-   cd your-oauth-project
-   ```
-
-2. **Install dependencies**:
-
-   Make sure you have Node.js installed. Then run:
-
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**:
-
-   Create a `.env` file in the root directory of the project and add the following variables:
-
-   ```plaintext
-   DB_USER=your_database_user
-   DB_PASS=your_database_password
-   DB_NAME=your_database_name
-   DB_HOST=your_database_host
-   DB_PORT=your_database_port
-   SESSION_SECRET=your_session_secret
-   GOOGLE_CLIENT_ID=your_google_client_id
-   GOOGLE_CLIENT_SECRET=your_google_client_secret
-   ```
-
-4. **Set up your PostgreSQL database**:
-
-   Make sure to create a PostgreSQL database and a `users` table with the following structure:
-
-   ```sql
-   CREATE TABLE users (
-       id SERIAL PRIMARY KEY,
-       email VARCHAR(255) UNIQUE NOT NULL,
-       password VARCHAR(255) NOT NULL
-   );
-   ```
-
-5. **Run the application**:
-
-   Start the application with:
-
-   ```bash
-   node index.js
-   ```
-
-   The application will be running on `http://localhost:3000`.
-
-## Routes
-
-- **GET /**: Render the home page.
-- **GET /register**: Render the registration page.
-- **POST /register**: Handle user registration.
-- **GET /login**: Render the login page.
-- **POST /login**: Handle user login via Passport.js.
-- **GET /batman**: Render the authenticated page after successful login.
-- **GET /auth/google**: Initiate Google OAuth login.
-- **GET /auth/google/callback**: Handle the callback after Google authentication.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgements
-
-- [Passport.js](http://www.passportjs.org/) for authentication middleware.
-- [Bcrypt](https://www.npmjs.com/package/bcrypt) for password hashing.
-- [Express](https://expressjs.com/) for building the web server.
-- [PostgreSQL](https://www.postgresql.org/) for the database.
-
+Parameterize the email lookups and inserts in every authentication path. The current code interpolates email values into SQL. Store only a stable user ID in the session and configure a persistent session store and secure cookie settings for HTTPS. The repository's test command is a placeholder.
